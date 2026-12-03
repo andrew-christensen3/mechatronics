@@ -1,22 +1,22 @@
 Please Update If Things Change!!!
 
 Pin 1 - Empty
-Pin 2 - Front IR
-Pin 3 - Direction Pin For Right Wheel
+Pin 2 - Front IR.  AN func not used
+Pin 3 - Direction Pin For Right Wheel.   AN func not used
 Pin 4 - PWM For Servos
 Pin 5 - PWM For Left Motor
 Pin 6 - WAS Left IR. Should Be Left UltraSonic Sensor NOW. Still In Process Of Updating Code
-Pin 7 - Direction Pin For Left Wheel
+Pin 7 - Direction Pin For Left Wheel.    AN func not used
 Pin 8 - WAS Right IR. Should be Right UltraSonic Sensor NOW. Still In Process Of Updating Code
-Pin 9 - Satelite Diode
-Pin 10 - Ball Cathcer IR
+Pin 9 - Satelite Diode     AN func not used
+Pin 10 - Ball Cathcer IR.
 Pin 11 - LED 1
 Pin 12 - LED 2
 Pin 13 - LED 3
 Pin 14 - PWM For Right Motor
-Pin 15 - Right QRD
-Pin 16 - Middle QRD
-Pin 17 - Left QRD
-Pin 18 - Slide QRD
+Pin 15 - Right QRD.   AN func used
+Pin 16 - Middle QRD.  AN func used
+Pin 17 - Left QRD.    AN func used
+Pin 18 - Slide QRD.   AN func used
 Pin 19 - GND
 Pin 20 - VCC OR Power

@@ -159,7 +159,7 @@ int main(void) {
     
     // LED Testing Pins
     //digital
-    _TRISB7 = 0;
+
     _TRISB8 = 0;
     _TRISB9 = 0;
     
@@ -204,7 +204,7 @@ int main(void) {
         double MidQRD = (double)ADC1BUF11/4095.0 * 3.3; // Pin 16 = Middle QRD
         double RightQRD = (double)ADC1BUF12/4095.0 * 3.3; // Pin 15 = Right QRD
         double BallColorQRD = (double)ADC1BUF9/4095.0 * 3.3; // Pin 17 = left QRD
-        int FrontIR = (int)_RA0;  //Pin 2 = FrontIR
+        int FrontIR = (int)_RB7;  //Pin 11 = FrontIR
         float RightIR = (double)ADC1BUF14/4095.0 * 3.3;  //Pin 8 = Right Sharp Sensor
         float LeftIR = (double)ADC1BUF4/4095.0 * 3.3;  //Pin 6 = Left Sharp Sensor
         float Photo = (double)ADC1BUF4/4095.0 * 3.3;  //Pin 9 = PhotoDiode
@@ -212,7 +212,7 @@ int main(void) {
         double right_QRD_threshold = 2.3;
         double Canyon_Threshold = 1.5;
         
-//        _LATB7 = LeftQRD > Line_Threshold_Voltage;  //Pin 11
+//     
 //        _LATB8 = RightQRD > Line_Threshold_Voltage; //Pin 12
 //        _LATB9 = MidQRD > Line_Threshold_Voltage;  //Pin 13
 
@@ -226,12 +226,12 @@ int main(void) {
         {
             case Forward:
                 
-//                _LATB7 = 0;
+// 
 //                _LATB8 = 1;
 //                _LATB9 = 0;
                 
                 if (LeftQRD > Line_Threshold_Voltage && RightQRD > Line_Threshold_Voltage && MidQRD > Line_Threshold_Voltage && RightIR > Canyon_Threshold && LeftIR > Canyon_Threshold){
-                    _LATB7 = 1; // turns on LED 1
+         
                     _LATB8 = 1;
                     _LATB9 = 1;
                     OC1RS = BaseSpeed; // Right Stepper motor PWM
@@ -258,7 +258,7 @@ int main(void) {
                     //_LATA4 = 1;  //Disable Left Motor
                     OC3RS = SlowSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle 
-                    _LATB7 = 1; // turns on LED 1 (pin 11)
+    
                     _LATB8 = 0; // turns on LED 2 (pin 12)
                     _LATB9 = 0;// turns on LED 3 (pin 13)
                     state = Left;
@@ -272,7 +272,7 @@ int main(void) {
                     OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
                     OC3RS = MedSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATB7 = 0; // turns on LED 1
+            
                     _LATB8 = 0;
                     _LATB9 = 1;
                     state = Right;
@@ -284,7 +284,7 @@ int main(void) {
                     OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
                     OC3RS = FastSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATB7 = 1; // turns on LED 1
+          
                     _LATB8 = 1;
                     _LATB9 = 0;
                     state = ExtremeRight;
@@ -296,7 +296,7 @@ int main(void) {
                     //_LATA4 = 1; //Disable Left Motor
                     OC3RS = TurtSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATB7 = 0; // turns on LED 1 (pin 11)
+            
                     _LATB8 = 1; // turns on LED 2 (pin 12)
                     _LATB9 = 1; // turns on LED 3 (pin 13)
                     state = ExtremeLeft;
@@ -411,7 +411,7 @@ int main(void) {
 
             case Right:
                 
-//                _LATB7 = 1;
+//    
 //                _LATB8 = 0;
 //                _LATB9 = 0;
                 
@@ -422,7 +422,7 @@ int main(void) {
                     OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
                     OC3RS = BaseSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATB7 = 0; // turns on LED 1
+        
                     _LATB8 = 1;
                     _LATB9 = 0;
                     state = Forward;
@@ -435,7 +435,7 @@ int main(void) {
                     OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
                     OC3RS = FastSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATB7 = 1; // turns on LED 1
+           
                     _LATB8 = 1;
                     _LATB9 = 0;
                     state = ExtremeRight;
@@ -451,7 +451,7 @@ int main(void) {
                     OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
                     OC3RS = MedSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATB7 = 1; // turns on LED 1
+             
                     _LATB8 = 0;
                     _LATB9 = 0;
                     state = Right;
@@ -464,7 +464,7 @@ int main(void) {
                     OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
                     OC3RS = BaseSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATB7 = 0; // turns on LED 1
+      
                     _LATB8 = 1;
                     _LATB9 = 0;
                     state = Forward;
@@ -475,7 +475,7 @@ int main(void) {
 //                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
 //                    OC3RS = TurtSpeed; // Left Stepper motor PWM
 //                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-//                    _LATB7 = 0; // turns on LED 1 (pin 11)
+//     
 //                    _LATB8 = 1; // turns on LED 2 (pin 12)
 //                    _LATB9 = 1; // turns on LED 3 (pin 13)
 //                    state = ExtremeLeft;
@@ -484,7 +484,7 @@ int main(void) {
 
             case Left:
                 
-//                _LATB7 = 0;
+//    
 //                _LATB8 = 0;
 //                _LATB9 = 1;
 //                
@@ -495,7 +495,7 @@ int main(void) {
                     //_LATA4 = 0;  //Enable Left Motor
                     OC3RS = BaseSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATB7 = 0; // turns on LED 1
+        
                     _LATB8 = 1;
                     _LATB9 = 0;
                     state = Forward;
@@ -509,7 +509,7 @@ int main(void) {
                     //_LATA4 = 1;  //Disable Left Motor
                     OC3RS = TurtSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATB7 = 0; // turns on LED 1 (pin 11)
+            
                     _LATB8 = 1; // turns on LED 2 (pin 12)
                     _LATB9 = 1; // turns on LED 3 (pin 13)
                     state = ExtremeLeft;
@@ -528,7 +528,7 @@ int main(void) {
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
                     _LATB9 = 1; // turns on LED 3
                     _LATB8 = 0;
-                    _LATB7 = 0;
+              
                     state = Left;
                 }
                 
@@ -539,7 +539,7 @@ int main(void) {
                     //_LATA4 = 0;  //Enable Left Motor
                     OC3RS = BaseSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-                    _LATB7 = 0; // turns on LED 1
+              
                     _LATB8 = 1;
                     _LATB9 = 0;
                     state = Forward;
@@ -551,7 +551,7 @@ int main(void) {
 //                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
 //                    OC3RS = FastSpeed; // Left Stepper motor PWM
 //                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-//                    _LATB7 = 1; // turns on LED 1
+//            
 //                    _LATB8 = 1;
 //                    _LATB9 = 0;
 //                    state = ExtremeRight;
@@ -567,7 +567,7 @@ int main(void) {
                     OC3RS = BaseSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
                     _LATA1 = 0;  //Spin Right Wheel Backwards
-                    _LATB7 = 0; // turns on LED 1
+           
                     _LATB8 = 0;
                     _LATB9 = 1;
                     turn90();
@@ -580,7 +580,7 @@ int main(void) {
                     OC3RS = BaseSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
                     _LATA2 = 1;  //Spin Left Wheel Backwards
-                    _LATB7 = 1; // turns on LED 1
+               
                     _LATB8 = 0;
                     _LATB9 = 0;
                     turn90();
@@ -625,7 +625,7 @@ int main(void) {
                     OC3RS = BaseSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
                     _LATA1 = 1;  //Spin Right Wheel Forward
-                    _LATB7 = 1; // turns on LED 1
+               
                     _LATB8 = 1;
                     _LATB9 = 1;
                     state = CanyonForward;
@@ -639,7 +639,7 @@ int main(void) {
                     OC3RS = BaseSpeed; // Left Stepper motor PWM
                     OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
                     _LATA2 = 0;  //Spin Left Wheel Forward
-                    _LATB7 = 1; // turns on LED 1
+            
                     _LATB8 = 1;
                     _LATB9 = 1;
                     state = CanyonForward;

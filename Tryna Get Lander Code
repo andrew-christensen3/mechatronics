@@ -79,7 +79,7 @@ void config_pins_for_ad(void)
     ANSAbits.ANSA0 = 1;  // Configure pin 2 for analog
     ANSAbits.ANSA3 = 1;  // Configure pin 8 for analog
     ANSBbits.ANSB2 = 1;  // Configure pin 6 for analog
-    ANSBbits.ANSB4 = 1;  //Configure Pin 9 for analog
+    ANSBbits.ANSB4 = 0;  //Configure Pin 9 for digital
 }
 
 // QRD CONFIGURATION: using pins 15-18 to read the voltage for the line following (15-17) and ball sensing (pin 18)
@@ -155,7 +155,7 @@ int main(void) {
     _TRISA2 = 0;  //set this to pin 7    Pin 7 is left wheel
     _TRISA1 = 0;  //sets pin 3 as output Pin 3 is right wheel
     _TRISA4 = 0;  //Set Pin 10 as output to disable left motor
-//    _TRISB4 = 0;  //Set Pin 9 as output to disable right motor
+    _TRISB8 = 0;  //Set Pin 12 as output for the laser
     
     // LED Testing Pins
     //digital
@@ -183,6 +183,8 @@ int main(void) {
     int firstrun = 800;
     int secondrun = 2000;
     int the_delay = 16000;
+//    float IRLEVEL = 0;
+    int angle = 0;
     
     enum {Forward, Left, Right, ExtremeLeft, ExtremeRight, CanyonForward, Left90, Right90, Black_drop, White_drop, Ball_Pickup, Return_to_Lander, Idle} state; // potentially add a stop state
         state = Forward;
@@ -206,7 +208,7 @@ int main(void) {
         int FrontIR = (int)_RB7;  //Pin 11 = FrontIR
         float RightIR = (double)ADC1BUF14/4095.0 * 3.3;  //Pin 8 = Right Sharp Sensor
         float LeftIR = (double)ADC1BUF4/4095.0 * 3.3;  //Pin 6 = Left Sharp Sensor
-        float Photo = (double)ADC1BUF15/4095.0 * 3.3;
+        int Photo = (int)_RB4;  //Pin 9 = Photodiode to trigger laser
         double Line_Threshold_Voltage = 1.5; //volts. change this according to the low pass filter V_out
         double right_QRD_threshold = 2.3;
         double Canyon_Threshold = 1.5;
@@ -231,15 +233,6 @@ int main(void) {
                     state = CanyonForward;
                 }
  
-                //Untested Code
-//                else if (!FrontIR){
-//                    OC1RS = 0;
-//                    OC3RS = 0;
-//                    OC2RS = 10000;
-//                    if (Photo < 3.3){
-//                        OC2R ++;
-//                    }
-//                }
                 else if (FarLeftQRD < Line_Threshold_Voltage && LeftQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD > Line_Threshold_Voltage) {
                     //Sensing to see if the lander path is there and getting ready to turn right
                     _LATA2 = 1; //LEFT MOTOR BACKWARDS
@@ -275,7 +268,6 @@ int main(void) {
                 }
                 else if (RightQRD < Line_Threshold_Voltage && MidQRD > Line_Threshold_Voltage){
                     // if the left QRD is on white and middle is on black, go to ExtremeRight
-                    //_LATB4 = 1;  //Disable Right Motor
                     OC1RS = TurtSpeed; // Right Stepper motor PWM
                     OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
                     OC3RS = FastSpeed; // Left Stepper motor PWM
@@ -453,7 +445,6 @@ int main(void) {
 //                }
                 else if (RightQRD < Line_Threshold_Voltage && MidQRD > Line_Threshold_Voltage){
                     // if the left QRD is on white and middle is on black, go to ExtremeRight
-                    //_LATB4 = 1; //Disable Right Motor
                     OC1RS = TurtSpeed; // Right Stepper motor PWM
                     OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
                     OC3RS = FastSpeed; // Left Stepper motor PWM
@@ -466,7 +457,6 @@ int main(void) {
                 if (RightQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage) {
                     // QRD 17 will be on the line, so it will go low and the QRD 16 should go high because it is off the line. 
                     // this will cause the robot to turn right
-                    //_LATB4 = 1; //Disable Right Motor
                     OC1RS = SlowSpeed; // Right Stepper motor PWM
                     OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
                     OC3RS = FastSpeed; // Left Stepper motor PWM
@@ -476,7 +466,6 @@ int main(void) {
                 
                 else if (LeftQRD > Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD > Line_Threshold_Voltage) {
                     // This will turn right until the left QRD is over the black and middle is over the white line
-                    //_LATB4 = 0;  //Enable Right Motor
                     OC1RS = BaseSpeed; // Right Stepper motor PWM
                     OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
                     OC3RS = BaseSpeed; // Left Stepper motor PWM
@@ -504,6 +493,19 @@ int main(void) {
                     
                 }
                 
+                else if (FarLeftQRD < Line_Threshold_Voltage && LeftQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD > Line_Threshold_Voltage) {
+                    //Sensing to see if the lander path is there and getting ready to turn right
+                    _LATA2 = 1; //LEFT MOTOR BACKWARDS
+                    run(3000);
+                    _LATA2 = 0;
+                    OC1RS = BaseSpeed; // Right Stepper motor PWM
+                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
+                    OC3RS = BaseSpeed; // Left Stepper motor PWM
+                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
+                    run2(2200);
+                    state = Return_to_Lander;
+                       
+                }
 //                else if (RightQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage){
 //                    OC1RS = SlowSpeed; //Right Stepper motor PWM
 //                    OC1R /OC1RS/2;
@@ -657,21 +659,21 @@ int main(void) {
                 break;
                 
             case Idle:
-                float IRLEVEL = 0;
-                int angle = 0;
+//                IRLEVEL;
+//                angle;
                 OC2RS = 10000;
                 OC2R = 250; // sets Servo motor to 90 degrees
                 while (OC2R < 1250) {
                     OC2R++;
-                    if (Photo > IRLEVEL) {
-                        IRLEVEL = Photo;
+                    if (Photo) {
+//                        IRLEVEL = Photo;
                         angle = OC2R;
                     }
                     for(int i = 0; i<1000; i++);
                     }
                     OC2R = angle;
                     // turn on laser
-                    _LATB4 = 1;
+                    _LATB8 = 1;  //Pin 12 turns on Laser
 //                    break;
                 state = Idle;
                 

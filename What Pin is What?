@@ -8,11 +8,11 @@ Pin 5 - PWM For Left Motor
 Pin 6 - WAS Left IR. Should Be Left UltraSonic Sensor NOW. Still In Process Of Updating Code
 Pin 7 - Direction Pin For Left Wheel.    AN func not used
 Pin 8 - WAS Right IR. Should be Right UltraSonic Sensor NOW. Still In Process Of Updating Code
-Pin 9 - Satelite Diode & Ball Cathcer IR.    AN func not used
+Pin 9 - Ball Cathcer Photodiode.    AN func to be used
 Pin 10 - 
 Pin 11 - Front IR.  AN func not used
 Pin 12 - Laser
-Pin 13 - LED 3
+Pin 13 - Satelite Laser IR Prox sensor (To be moved here)
 Pin 14 - PWM For Right Motor
 Pin 15 - Right QRD.   AN func used
 Pin 16 - Middle QRD.  AN func used

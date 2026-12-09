@@ -642,7 +642,7 @@ void PIDcontrol(void){
 //                        run2(2200);
 //                        state = Return_to_Lander;
 //                    }    
-//                    break;
+                    break;
 
                 case ExtremeLeft:
                     _LATB8 = 0;

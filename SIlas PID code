@@ -1,0 +1,78 @@
+#define QRDL ADC1BUF4 //left QRD analog input
+#define QRDC ADC1BUF9 //center QRD analog input
+#define QRDR ADC1BUF11 //right QRD analog input
+
+float process_data(int sensor) {
+    float pin = (4096 - sensor) / (4096 - 700); //the big number is the reading when the QRD is not sensing light (4096 max), opposite for the small
+    if (pin > 1) {
+        pin = 1;
+    } else if (pin < 0) {
+        pin = 0;
+    }
+    return pin;
+}
+
+//DATA COLLECTION FUNCTION
+
+float process_data(int sensor) {
+    float pin = (4096 - sensor) / (4096 - 700); //the big number is the reading when the QRD is not sensing light (4096 max), opposite for the small
+    if (pin > 1) {
+        pin = 1;
+    } else if (pin < 0) {
+        pin = 0;
+    }
+    return pin;
+}
+
+//Control Functions:
+
+void AutoForward(int correction) { // want turn left when correction < 0
+    _LATB4 = 0; //Disable pin for left motor
+    _LATB9 = 0; //Disable pin for right motor
+    _LATA4 = 0; //forward direction of left motor
+    _LATB8 = 0; // forward for right motor
+    OC1RS = 12999 + correction; //PWM for right motor
+    OC1R = 8000 + correction;
+    OC3RS = 12999 - correction; //PWM for left motor
+    OC3R = 8000 - correction;
+}
+
+void HardLeft(int correction) {
+    _LATA4 = 0; //forward direction of left motor
+    _LATB8 = 0; // forward for right motor
+    OC1RS = 12999 + correction; //PWM for right motor
+    OC1R = 8000 + correction;
+    OC3RS = 0; //PWM for left motor
+    OC3R = 0;
+}
+
+void HardRight(int correction) {
+    _LATA4 = 0; //forward direction of left motor
+    _LATB8 = 0; // forward for right motor
+    OC1RS = 0; //PWM for right motor
+    OC1R = 0;
+    OC3RS = 12999 - correction; //PWM for left motor
+    OC3R = 8000 - correction;
+}
+
+void LineFollowing(float err) {
+    int correction = err * (5999); //multiply by a Kp proportionality constant
+    if (err<-.45) {
+        HardLeft(correction);
+    } else if (err > .6) {
+        HardRight(correction);
+    } else {
+        AutoForward(correction);
+    }
+}
+
+//Beginning of FSM function before switch:
+void FSM() {
+    float L = process_data(QRDL);
+    float C = process_data(QRDC);
+    float R = process_data(QRDR);
+    float sum = L + R + C;
+    float error = ((1 - C)*(R - L)+(R - L)) / 2; //returns a value between -1 and 1
+
+//in switch states where we want to line follow:
+LineFollowing(error);

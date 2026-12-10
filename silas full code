@@ -1,0 +1,295 @@
+//setup
+#include <p24F16KA301.h>
+#include <xc.h>
+#pragma config FNOSC = FRCDIV
+#pragma config ICS = PGx3
+
+// Define variables
+#define QRDL ADC1BUF4 //left QRD analog input
+#define QRDC ADC1BUF9 //center QRD analog input
+#define QRDR ADC1BUF11 //right QRD analog input
+#define IRL _RA2 //left IR Proximity Sensor
+#define IRF _RA1 // front IR Proximity Sensor
+#define IRR _RB14 // right IR Proximity Sensor
+enum {LINE, CANYON} state;
+int steps = 0;
+
+////timer interrupt function
+//void attribute((interrupt, no_auto_psv)) _TMR1Interrupt(void){
+// _T1IF = 0; //reset flag
+// steps++;
+//}
+
+//OC1 interrupt function
+void attribute((interrupt, no_auto_psv)) _OC1Interrupt(void){
+_OC1IF = 0; //reset flag
+steps++;
+}
+
+// Configure oscillator, timer, PWM, and motors
+void config_osc_tmr_pwm(void){
+_RCDIV = 0b000;
+T1CONbits.TON = 0;
+T1CONbits.TCS = 0;
+T1CONbits.TCKPS = 0b11;
+_T1IP = 4; // Select interrupt priority
+_T1IF = 0; // Clear interrupt flag
+_T1IE = 1; // Enable interrupt
+PR1 = 8593; // .55 second for 1/4 pivot (4MHz clock with 256 tckps at OC1RS = 4999)
+TMR1 = 0;
+OC1CON2bits.SYNCSEL = 0x1F;
+OC1CON1bits.OCTSEL = 0b111;
+OC1CON1bits.OCM = 0b110;
+OC1CON2bits.OCTRIG = 0;
+OC2CON2bits.SYNCSEL = 0x1F;
+OC2CON1bits.OCTSEL = 0b111;
+OC2CON1bits.OCM = 0b110;
+OC2CON2bits.OCTRIG = 0;
+OC3CON2bits.SYNCSEL = 0x1F;
+OC3CON1bits.OCTSEL = 0b111;
+OC3CON1bits.OCM = 0b110;
+OC3CON2bits.OCTRIG = 0;
+//1/4 step size, 800 quarter steps/rev, 1rev/second,(4,000,000/800)-1 = 4999
+OC1RS = 4999; //PWM for right motor
+OC1R = 2500;
+OC3RS = 4999; //PWM for left motor
+OC3R = 2500;
+_OC1IF = 0; // clear flag on OC1 interrupt (see page 168)
+_OC1IE = 0; // disable OC1 interrupt
+_OC1IP = 4; // set OC1 interrupt priority to 4 (on a scale of 0-7)
+}
+
+void config_pins_for_ad(void)// This function sets up all the analog pins for analog input
+{
+// Put all relevant registers into a known state
+TRISA = 0;
+TRISB = 0;
+ANSA = 0;
+ANSB = 0;
+
+// Configure the tri state adapter for input for all the analog pins
+_TRISA0 = 1; // pin 2, ADC1BUF0
+_TRISA1 = 1; // pin 3, ADC1BUF1
+_TRISB2 = 1; // pin 6, ADC1BUF4
+_TRISA2 = 1; // pin 7, ADC1BUF13
+_TRISA3 = 1; // pin 8, ADC1BUF14
+_TRISB12 = 1; // pin 15, ADC1BUF12
+_TRISB13 = 1; // pin 16, ADC1BUF11
+_TRISB14 = 1; // pin 17,ADC1BUF10
+_TRISB15 = 1; // pin 18, ADC1BUF9
+
+// Configure all the analog pins for analog (as opposed to digital)
+_ANSA0 = 1; // pin 2, ADC1BUF0
+//_ANSA1 = 0; // pin 3, ADC1BUF1 //commented out because this is digital input for IR prox
+_ANSB2 = 1; // pin 6, ADC1BUF4
+//_ANSA2 = 1; // pin 7, ADC1BUF13 //commented out because this is digital input for IR prox
+_ANSA3 = 1; // pin 8, ADC1BUF14
+_ANSB12 = 1; // pin 15, ADC1BUF12
+_ANSB13 = 1; // pin 16, ADC1BUF11
+//_ANSB14 = 1; // pin 17,ADC1BUF10 //commented out because this is digital input for IR prox
+_ANSB15 = 1; // pin 18, ADC1BUF9
+}
+
+// This function configures the A/D to read from
+// multiple channels in scan mode.
+void config_ad(void)
+{
+_ADON = 0; // AD1CON1<15> -- Turn off A/D during config
+
+// AD1CON1 register
+_ADSIDL = 0; // AD1CON1<13> -- A/D continues in idle mode
+_MODE12 = 1; // AD1CON1<10> -- 12-bit A/D operation
+_FORM = 0; // AD1CON1<9:8> -- Unsigned integer output
+_SSRC = 7; // AD1CON1<7:4> -- Auto conversion (internal counter)
+_ASAM = 1; // AD1CON1<2> -- Auto sampling
+
+// AD1CON2 register
+_PVCFG = 0; // AD1CON2<15:14> -- Use VDD as positive
+// ref voltage
+_NVCFG = 0; // AD1CON2<13> -- Use VSS as negative
+// ref voltage
+_BUFREGEN = 1;// AD1CON2<11> -- Result appears in buffer
+// location corresponding to channel
+_CSCNA = 1; // AD1CON2<10> -- Scans inputs specified
+// in AD1CSSx registers
+_SMPI = 8; // AD1CON2<6:2> -- Every 9th conversion sent (number of channels sampled -1)
+// to buffer (if sampling 10 channels)
+_ALTS = 0; // AD1CON2<0> -- Sample MUXA only
+
+// AD1CON3 register
+_ADRC = 0; // AD1CON3<15> -- Use system clock
+_SAMC = 0; // AD1CON3<12:8> -- Auto sample every A/D
+// period TAD
+_ADCS = 0b00000011; // AD1CON3<7:0> -- TAD needs to be at least 600 ns. Thus, _ADCS = 0b00000010 will give us the fastest AD clock given a 4 MHz system clock. 0b00000011 is slower than we could go, but still fast enough for our needs.
+
+// AD1CSS registers
+AD1CSSL = 0b0111111000010011; // choose A2D channels you'd like to scan here.
+
+_ADON = 1; // AD1CON1<15> -- Turn on A/D
+}
+
+//DATA COLLECTION FUNCTION
+float process_data(int sensor){
+float pin = (4096-sensor)/(4096-700); //the big number is the reading when the QRD is not sensing light (4096 max), opposite for the small
+if (pin>1){
+pin = 1;
+}
+else if (pin<0){
+pin = 0;
+}
+return pin;
+}
+
+//Control Functions:
+void AutoForward(int correction){ // want turn left when correction < 0
+_LATB4 = 0; //Disable pin for left motor
+_LATB9 = 0; //Disable pin for right motor
+OC1RS = 12999+correction; //PWM for right motor
+OC1R = 8000+correction;
+OC3RS = 12999-correction; //PWM for left motor
+OC3R = 8000-correction;
+}
+
+void HardLeft(int correction){
+_LATB4 = 0; //Disable pin for left motor
+_LATB9 = 0; //Disable pin for right motor
+OC1RS = 12999+correction; //PWM for right motor
+OC1R = 8000+correction;
+OC3RS = 0; //PWM for left motor
+OC3R = 0;
+}
+
+void HardRight(int correction){
+_LATB4 = 0; //Disable pin for left motor
+_LATB9 = 0; //Disable pin for right motor
+OC1RS = 0; //PWM for right motor
+OC1R = 0;
+OC3RS = 12999-correction; //PWM for left motor
+OC3R = 8000-correction;
+}
+
+void PivotLeft(){
+_OC1IE = 1;
+while(steps<118){
+_LATB4 = 0; //Disable pin for left motor
+_LATB9 = 0; //Disable pin for right motor
+_LATA4 = 1; //reverse direction of left motor
+_LATB8 = 0; // forward for right motor
+OC1RS = 12999; //PWM for right motor
+OC1R = 8000;
+OC3RS = 12999; //PWM for left motor
+OC3R = 8000;
+}
+_LATA4 = 0; //direction of left motor
+_LATB8 = 0; //direction of right motor
+steps = 0; //reset step count
+_OC1IE = 0; //disable interrupt
+}
+
+void PivotRight(){
+_OC1IE = 1;
+while(steps<118){
+_LATB4 = 0; //Disable pin for left motor
+_LATB9 = 0; //Disable pin for right motor
+_LATA4 = 0; //reverse direction of left motor
+_LATB8 = 1; // forward for right motor
+OC1RS = 12999; //PWM for right motor
+OC1R = 8000;
+OC3RS = 12999; //PWM for left motor
+OC3R = 8000;
+}
+_LATA4 = 0; //direction of left motor
+_LATB8 = 0; //direction of right motor
+steps = 0; //reset step count
+_OC1IE = 0; //disable interrupt
+}
+
+void Forward(){
+_LATB4 = 0; //Disable pin for left motor
+_LATB9 = 0; //Disable pin for right motor
+OC1RS = 12999; //PWM for right motor
+OC1R = 8000;
+OC3RS = 12999; //PWM for left motor
+OC3R = 8000;
+}
+
+void Stop(){
+_LATB4 = 0; //Disable pin for left motor
+_LATB9 = 0; //Disable pin for right motor
+OC1RS = 0; //PWM for right motor
+OC1R = 0;
+OC3RS = 0; //PWM for left motor
+OC3R = 0;
+}
+
+//State Functions
+void LineFollowing(float err){
+int correction = err*(5999); //multiply by a Kp proportionality constant
+if (err<-.45){
+HardLeft(correction);
+}
+else if (err>.6){
+HardRight(correction);
+}
+else {
+AutoForward(correction);
+}
+}
+
+void Canyon(){
+if (IRF == 0 && IRR == 0){
+PivotLeft();
+}
+else if (IRF == 0 && IRL == 0){
+PivotRight();
+}
+else {
+Forward();
+}
+}
+
+//Finite State Machine
+void FSM(){
+float L = process_data(QRDL);
+float C = process_data(QRDC);
+float R = process_data(QRDR);
+float sum = L+R+C;
+switch(state){
+case CANYON:
+if (sum>1){ //originally sum>.75, changed for less sensitivity
+Stop();
+if (IRR == 0){
+PivotLeft();
+}
+else if (IRL == 0) {
+PivotRight();
+}
+state = LINE;
+}
+Canyon();
+break;
+case LINE:
+if (sum<.5 && IRL == 0 && IRR == 0){
+Stop();
+state = CANYON;
+}
+else{
+float error = ((1-C)*(R-L)+(R-L))/2; //returns a value between -1 and 1
+LineFollowing(error); //drive based on calculated error
+}
+break;
+}
+}
+
+int main(){
+#pragma config SOSCSRC = DIG // allow the programming pins to function normally
+config_pins_for_ad(); // Configure A/D
+config_ad();
+config_osc_tmr_pwm();
+state = LINE;
+_LATA4 = 0;//Direction pin for left motor, CCW to go forward
+_LATB8 = 0;//Direction pin for right motor, CW to go forward
+while(1){
+FSM();
+}
+}

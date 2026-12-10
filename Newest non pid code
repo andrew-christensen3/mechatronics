@@ -58,7 +58,6 @@
         TRISAbits.TRISA0 = 1;  // Configure Pin 2 for input
         TRISAbits.TRISA3 = 1;  //Configure Pin 8 for input
         TRISBbits.TRISB2 = 1;  //Configure Pin 6 for input
-//        TRISBbits.TRISB4 = 1;  //Configure Pin 9 for input
 
         // Configure all the analog pins for analog (as opposed to digital)
         ANSBbits.ANSB12 = 1; // Configure pin 15 for analog    
@@ -68,7 +67,6 @@
         ANSAbits.ANSA0 = 1;  // Configure pin 2 for analog
         ANSAbits.ANSA3 = 1;  // Configure pin 8 for analog
         ANSBbits.ANSB2 = 1;  // Configure pin 6 for analog
-//        ANSBbits.ANSB4 = 1; //Configure Pin 9 for analog
     }
 
     // QRD CONFIGURATION: using pins 15-18 to read the voltage for the line following (15-17) and ball sensing (pin 18)
@@ -144,6 +142,7 @@
         _TRISA2 = 0;  //set this to pin 7    Pin 7 is left wheel
         _TRISA1 = 0;  //sets pin 3 as output Pin 3 is right wheel
         _TRISB8 = 0;  //Set Pin 12 as output. Pin 12 is Laser
+        _TRISB9 = 1;  //Set Pin 13 as input
         _LATB8 = 0;  //Turns Laser Off
         
 
@@ -156,7 +155,7 @@
 
         // the lower the number the faster the motor goes. change these for speed
         //THE SPEEDS
-        int Start = 2500;
+        int Start = 3000;
         int TurtSpeed = 8000;     //35000; // used in extreme turning
         int SlowSpeed = 6000;  // used for the normal right left turns; make a higher number to make this turn more slowly
         int BaseSpeed = 2600; //straight forward speed
@@ -383,17 +382,6 @@
                         run2(secondrun);
                         state = Forward;
                     }
-//                    else if (LeftQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD < Line_Threshold_Voltage) {
-//                        _LATA1 = 1; //RIGHT MOTOR FORWARD
-//                        turn90();
-//                        _LATA2 = 0; //LEFT MOTOR FORWARD
-//                        OC1RS = BaseSpeed; // Right Stepper motor PWM
-//                        OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-//                        //_LATA4 = 1; //Disable Left Motor
-//                        OC3RS = BaseSpeed; // Left Stepper motor PWM
-//                        OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-//                        state = Forward;                                
-//                        }
                     
                     break;
 
@@ -412,18 +400,6 @@
                         run2(secondrun);
                         state = Forward;
                     }
-    //                else if (LeftQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD < Line_Threshold_Voltage) {
-    //                    _LATA2 = 0; //Left MOTOR FORWARD
-    //                    turn90();
-    //                    _LATA1 = 1; //Right MOTOR FORWARD
-    //                    OC1RS = BaseSpeed; // Right Stepper motor PWM
-    //                    OC1R = OC1RS/2; // Right Stepper motor Duty Cycle
-    //                    //_LATA4 = 1; //Disable Left Motor
-    //                    OC3RS = BaseSpeed; // Left Stepper motor PWM
-    //                    OC3R = OC3RS/2; // Left Stepper motor Duty Cycle
-    //                    state = Forward;                                
-    //                    }
-    //                
                    break;
 
                 case Right:
@@ -664,27 +640,29 @@
 
                     break;
 
+
                 case Idle:
-    //                IRLEVEL;
-                    angle = angle;
+                    _LATB8 = 0;             
                     OC2RS = 10000;
-                    //Hard code stuff
-//                    OC2R = 800; // sets Servo motor to an angle
-//                    _LATB8 = 1;
-                    while(OC2R<1250){
-                        if (!LaserIR){
-                            angle = OC2R;
-                            OC2R = angle;
-                            _LATB8 = 1;
+                    OC2R = 250;              
+                    while (OC2R < 750) {      
+                        OC2R = OC2R + 15;    
+                        _delay(1500);        
+                        if (!_RB9) {          
+                            _LATB8 = 1;      
+                            while (1);        
                         }
-                        else if (LaserIR){
-                            OC2R ++;
-                        }
-                        else if (OC2R == 1250){
-                            OC2R = 0;
-                        }
-                        
                     }
+                    break;                  
+//                        }
+//                        if (LaserIR){
+//                            angle ++;
+//                            OC2R = angle;
+//                        }
+//                        else if (OC2R == 750){
+//                            OC2R = 250;
+//                        }                      
+                    
                     //Code below is from someone else from Saturday and I wasn't understanding for some reason, so I wrote the above
 //                    while (OC2R < 1250) {
 //                        OC2R++;
@@ -699,10 +677,10 @@
 //                        // turn on laser
 //                        _LATB8 = 1;  //Pin 12 turns on Laser
 //    //                    break;
-                    state = Idle;
 
-                    break;
-                    }
-           }
+                    break;                   
+                 
+                    }        
+           }                
         return 0;
-    }
+    }                        

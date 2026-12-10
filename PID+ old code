@@ -9,11 +9,11 @@
     #pragma config OSCIOFNC = OFF
     #pragma config FNOSC = FRCDIV    //New FRCDIV  // Now its 8 MHz         OLD:  LPFRC    //this is 500kHz
     #pragma config SOSCSRC = DIG  //Let's us use pins 9 and 10
+    enum {Exit_Lander, Forward, CanyonForward, Return_to_Lander, Idle } state;
 
 // QRD SETUP FOR ANALOG INPUT___________________________________________________
 void config_pins_for_ad(void)
 {
-
     // Configure the tri state adapter for input for all the analog pins
     TRISBbits.TRISB12 = 1; // Configure pin 15 for input    
     TRISBbits.TRISB13 = 1; // Configure pin 16 for input
@@ -22,7 +22,6 @@ void config_pins_for_ad(void)
     TRISAbits.TRISA0 = 1;  // Configure Pin 2 for input
     TRISAbits.TRISA3 = 1;  //Configure Pin 8 for input
     TRISBbits.TRISB2 = 1;  //Configure Pin 6 for input
-//        TRISBbits.TRISB4 = 1;  //Configure Pin 9 for input
 
     // Configure all the analog pins for analog (as opposed to digital)
     ANSBbits.ANSB12 = 1; // Configure pin 15 for analog    
@@ -32,7 +31,6 @@ void config_pins_for_ad(void)
     ANSAbits.ANSA0 = 1;  // Configure pin 2 for analog
     ANSAbits.ANSA3 = 1;  // Configure pin 8 for analog
     ANSBbits.ANSB2 = 1;  // Configure pin 6 for analog
-//        ANSBbits.ANSB4 = 1; //Configure Pin 9 for analog
 }
 
 // QRD CONFIGURATION: using pins 15-18 to read the voltage for the line following (15-17) and ball sensing (pin 18)
@@ -69,22 +67,21 @@ void config_ad(void)
 
     // AD1CSS registers
     AD1CSSL = 0b0101111000010001; // choose A2D channels you'd like to scan here. we are choosing pin 15,16,17,& 18 which are associated with AN12,AN11,AN10,AN9 respectively
-                                  //Pin 6 and 8 are also chosen which are AN4 and AN14 respectively. Pin 9 AN 15, if we decide to use.
+                                  //Pin 6 and 8 are also chosen which are AN4 and AN14 respectively. Pin 2 AN0, if we decide to use.
     _ADON = 1;    // AD1CON1<15> -- Turn on A/D
 }
 //______________________________________________________________________________
 
 // Variable Declarations________________________________________________________
 
-//            _LATA1 = 1;  //DIR Pin 3 Right Wheel  Forward
-//            _LATA2 = 0;  //DIR Pin 7 Left Wheel   Forward
+//_LATA1 = 1;  //DIR Pin 3 Right Wheel  Forward
+//_LATA2 = 0;  //DIR Pin 7 Left Wheel   Forward
 
 //THE SPEEDS
 #define WHEEL_DIAMETER 90    //diamiter in mm
 #define TURN90_MM    2000 //(honestly just mess with this number till it works) 
 #define PI           3.14159
 //#define time_msec 1000 // delay timer
-
 
 int Start = 5000;
 int TurtSpeed = 16000;     //35000; // used in extreme turning
@@ -111,44 +108,45 @@ int exit_turn = 1800;
 //SERVO ANGLE
 int angle = 0;
 
-//QRD voltage calculation. TAs recommended using low pass filters to prevent unneeded noise from getting through and causing problems
-//ColorsensingQRD = (double)ADC1BUF9/4095.0 * 3.3;  // Pin 18 = Ball sensing QRD
+//EXTRA QRD voltage calculation. TAs recommended using low pass filters to prevent unneeded noise from getting through and causing problems
 #define FarLeftQRD ADC1BUF0/4095.0 * 3.3 // Pin 2 = far left QRD
-#define BallColorQRD ADC1BUF9/4095.0 * 3.3 // Pin 17 = left QRD
+#define BallColorQRD ADC1BUF9/4095.0 * 3.3 // Pin 18 = Ball sensing QRD
+
+// IR PROX SENSORS
 #define FrontIR _RB7 //Pin 11 = FrontIR 
 #define RightIR ADC1BUF14/4095.0 * 3.3  //Pin 8 = Right Sharp Sensor
 #define LeftIR ADC1BUF4/4095.0 * 3.3  //Pin 6 = Left Sharp Sensor
 #define LaserIR _RB9  //Pin 13 = LaserIR sensor to trigger IR
 #define Photo _RB4 // Pin 9 is the ball sensing photodiode
+
+//THRESHOLDS
 #define Line_Threshold_Voltage 2.5 //volts. change this according to the low pass filter V_out
 #define right_QRD_threshold 2.5
 #define left_threshold 1.9
 #define Canyon_Threshold 1.3
 
+//STARTING ERROR
+float error = 0;
 
-/////PID STUFF//////
+//PID STUFF_____________________________________________________________________
+//PID QRD CALCULATIONS
 #define LeftQRD ADC1BUF10/4095 * 3.3 //left QRD analog input
 #define MidQRD ADC1BUF11/4095 * 3.3 //center QRD analog input
 #define RightQRD ADC1BUF12/4095 * 3.3 //right QRD analog input
 
-
-
-enum {Exit_Lander, Forward, CanyonForward, Return_to_Lander, Idle } state;
-
-float process_data_A(int sensor) {
-    float pin = (3.3 - sensor) / (3.3 - 1.2); //the big number is the reading when the QRD is not sensing light (4096 max), opposite for the small
-    if (pin > 1) {
-        pin = 1;
-    } else if (pin < 0) {
-        pin = 0;
-    }
-    return pin;
-}
+//float process_data_A(int sensor) {
+//    float pin = (3.3 - sensor) / (3.3 - 1.2); //the big number is the reading when the QRD is not sensing light (4096 max), opposite for the small
+//    if (pin > 1) {
+//        pin = 1;
+//    } else if (pin < 0) {
+//        pin = 0;
+//    }
+//    return pin;
+//}
 
 //DATA COLLECTION FUNCTION
-
 float process_data(int sensor) {
-    float pin = (3.3 - sensor) / (3.3 - 0.75); //the big number is the reading when the QRD is not sensing light (4096 max), opposite for the small
+    float pin = (3.3 - sensor) / (3.3 - 0.8); //the big number is the reading when the QRD is not sensing light (4096 max), opposite for the small. had 0.75 as 
     if (pin > 1) {
         pin = 1;
     } else if (pin < 0) {
@@ -157,7 +155,7 @@ float process_data(int sensor) {
     return pin;
 }
 
-//Control Functions:___________________________________________________________
+//Control Functions:____________________________________________________________
 
 void AutoForward(int correction) { // want turn left when correction < 0
 
@@ -172,8 +170,8 @@ void AutoForward(int correction) { // want turn left when correction < 0
 void HardLeft(int correction) {
     _LATA2 = 0; //forward direction of left motor
     _LATA1 = 1; // forward for right motor
-    OC1RS = 12999 + correction; //PWM for right motor
-    OC1R = 8000 + correction;
+    OC1RS = 12999 - correction; //PWM for right motor
+    OC1R = OC1RS/2; //8000 - correction;
     OC3RS = 0; //PWM for left motor
     OC3R = 0;
 }
@@ -184,14 +182,14 @@ void HardRight(int correction) {
     OC1RS = 0; //PWM for right motor
     OC1R = 0;
     OC3RS = 12999 - correction; //PWM for left motor
-    OC3R = 8000 - correction;
+    OC3R = OC3RS/2; //8000 - correction;
 }
 
 void LineFollowing(float err) {
     int correction = err * (5999); //multiply by a Kp proportionality constant
-    if (err<-.45) {
+    if (err<-.6) {
         HardLeft(correction);
-    } else if (err > .6) {
+    } else if (err > .7) {
         HardRight(correction);
     } else {
         AutoForward(correction);
@@ -199,7 +197,9 @@ void LineFollowing(float err) {
 }
 // END of PID___________________________________________________________________
 
-//
+
+//Task Functions________________________________________________________________
+
 void _delay(long time_msec)
 {
     unsigned long cycles = time_msec * 250;   // 250 cycles = 1 millisecond
@@ -230,9 +230,6 @@ void changemotorspeedleft(int speed){
     OC3R = OC3RS/2;
 }
 
-
-//Task Functions________________________________________________________________
-
 void ballpickup(){
     // robot goes backwards until the line and then turns 
     _LATB8 = 1; //remove before final run
@@ -259,10 +256,10 @@ void ballpickup(){
         }
 }
 
-void balldrop(float BallColorQRD){
+void balldrop(float x){
     //_LATB8 = 0;
     
-    if (BallColorQRD < Line_Threshold_Voltage){
+    if (x < Line_Threshold_Voltage){
         //White ball dropoff
         _LATA2 = 1; //LEFT MOTOR REVERSE
         turn90(white_turn90);
@@ -290,7 +287,7 @@ void balldrop(float BallColorQRD){
         run2(secondrun);
     }
     
-    else if (BallColorQRD > Line_Threshold_Voltage){
+    else if (x > Line_Threshold_Voltage){
         //BLACK BALL DROPOFF
         _LATA1 = 0; //RIGHT MOTOR REVERSE
         turn90(black_turn90);
@@ -325,7 +322,9 @@ void FSM() {
     float C = process_data(MidQRD);
     float R = process_data(RightQRD);
     float sum = L + R + C;
-    state = Exit_Lander;
+    _LATA1 = 1; //Right Wheel Forward
+    _LATA2 = 0; //Left Wheel Forward
+    
 
         switch (state)
         {
@@ -333,6 +332,7 @@ void FSM() {
                 changemotorspeedright(Start);
                 changemotorspeedleft(Start);
                 if (LeftQRD < Line_Threshold_Voltage && MidQRD < Line_Threshold_Voltage && RightQRD < Line_Threshold_Voltage){
+                    _LATB8 = 1;
                     changemotorspeedright(0);
                     changemotorspeedleft(0);
                     _delay(1000);
@@ -341,19 +341,19 @@ void FSM() {
                     _LATA2 = 1;
                     turn90(exit_turn);
                     _LATA2 = 0;
+                    error = ((1 - C)*(R - L)+(R - L)) / 2; //returns a value between -1 and 1
+                    //in switch states where we want to line follow:
+                    LineFollowing(error);
                     state = Forward;
                 }
             break;
 
             case Forward:
-
-                #define error ((1 - C)*(R - L)+(R - L)) / 2 //returns a value between -1 and 1
-                //in switch states where we want to line follow:
-                LineFollowing(error);
                 if (!Photo) {
                     ballpickup(); // ball pickup function
                 }
-                else if (RightIR && LeftIR) {
+                else if (RightIR > Canyon_Threshold && LeftIR > Canyon_Threshold) {
+                    _LATB8 = 0;
                     balldrop(BallColorQRD);
                     }
 //                    else if (FarLeftQRD < Line_Threshold_Voltage){
@@ -378,6 +378,9 @@ void FSM() {
                         turn90(canyon_right_turn90);
                         _delay(1000);
                     }
+                    error = ((1 - C)*(R - L)+(R - L)) / 2; //returns a value between -1 and 1
+                    //in switch states where we want to line follow:
+                    LineFollowing(error);
                     state = Forward;
                 }
                 break;
@@ -571,6 +574,8 @@ void FSM() {
 //        while(1){
 //            _LATB8 = (ADC1BUF0/4095.0*3.3 < 1.9);
 //            }
+        
+        state = Exit_Lander;
         
         while(1){
             

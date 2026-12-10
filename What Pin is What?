@@ -5,9 +5,9 @@ Pin 2 - far left qrd
 Pin 3 - Direction Pin For Right Wheel.   AN func not used
 Pin 4 - PWM For Servos
 Pin 5 - PWM For Left Motor
-Pin 6 - WAS Left IR. Should Be Left UltraSonic Sensor NOW. Still In Process Of Updating Code
+Pin 6 - Left Sharp Sensor
 Pin 7 - Direction Pin For Left Wheel.    AN func not used
-Pin 8 - WAS Right IR. Should be Right UltraSonic Sensor NOW. Still In Process Of Updating Code
+Pin 8 - Right Sharp Sensor
 Pin 9 - Ball Cathcer Photodiode.    AN func to be used
 Pin 10 - 
 Pin 11 - Front IR.  AN func not used
